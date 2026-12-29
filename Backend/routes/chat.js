@@ -7,6 +7,9 @@ const { getSystemPrompt } = require('../ai/aiPersonality');
 
 // Groq client — key comes from .env, never from the frontend
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+const MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
+// gpt-oss models think before they answer, so keep that part short
+const MODEL_OPTIONS = MODEL.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {};
 
 /**
  * POST /api/chat
@@ -43,10 +46,11 @@ router.post('/', async (req, res) => {
 
   try {
     const completion = await groq.chat.completions.create({
-      model:       process.env.GROQ_MODEL || 'llama3-8b-8192',
+      model:       MODEL,
       messages:    [{ role: 'system', content: systemPrompt }, ...messages],
-      max_tokens:  512,
-      temperature: 0.8
+      max_tokens:  1024,
+      temperature: 0.8,
+      ...MODEL_OPTIONS
     });
 
     const reply = completion.choices?.[0]?.message?.content;
